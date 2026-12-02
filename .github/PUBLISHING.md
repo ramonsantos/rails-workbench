@@ -6,7 +6,7 @@ Use this when making the repository public (About sidebar on GitHub).
 
 Copy into **Settings → General → Description** or run `scripts/set-github-about.sh`:
 
-> VS Code and Cursor extension for Ruby on Rails: partials, schema, routes, models, and method visibility.
+> VS Code / Cursor extension for Ruby on Rails: partials, schema, URL helpers, models, method visibility, and migrations.
 
 Shorter alternative:
 
@@ -16,7 +16,9 @@ Shorter alternative:
 
 Add in **About → Topics** (or via script):
 
-`vscode-extension`, `visual-studio-code`, `cursor`, `typescript`, `ruby`, `ruby-on-rails`, `rails`, `erb`, `haml`, `slim`
+`vscode-extension`, `visual-studio-code`, `vscode`, `cursor`, `typescript`, `ruby`, `ruby-on-rails`, `rails`, `erb`, `haml`, `slim`
+
+Avoid topics that imply a separate Ruby LSP or multi-package monorepo — this repository is the extension only.
 
 ## Website (optional)
 

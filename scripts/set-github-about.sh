@@ -6,7 +6,7 @@ if ! command -v gh >/dev/null 2>&1; then
 	exit 1
 fi
 
-DESCRIPTION='VS Code and Cursor extension for Ruby on Rails: partials, schema, routes, models, and method visibility.'
+DESCRIPTION='VS Code / Cursor extension for Ruby on Rails: partials, schema, URL helpers, models, method visibility, and migrations.'
 
 TOPICS=(
 	vscode-extension
@@ -19,6 +19,7 @@ TOPICS=(
 	erb
 	haml
 	slim
+	vscode
 )
 
 gh repo edit \
