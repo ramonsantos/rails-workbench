@@ -4,12 +4,7 @@ This file guides humans and AI agents working in this repository.
 
 ## Repository layout
 
-| Path | Role |
-|------|------|
-| [`rails-workbench/`](rails-workbench/) | VS Code / Cursor extension (TypeScript) |
-| [`rails-workbench-lsp/`](rails-workbench-lsp/) | Rails-focused Language Server (future) |
-
-Open the **monorepo root** when working across both packages.
+This repository is a **single VS Code / Cursor extension** (TypeScript). The repository root is the extension package.
 
 ## Language policy (required)
 
@@ -25,7 +20,7 @@ Do not introduce Portuguese or other languages in the codebase or docs unless ex
 
 User-facing chat with contributors may be in any language; **artifacts in git stay in English**.
 
-## Extension development (`rails-workbench/`)
+## Extension development
 
 - Entry: `src/extension.ts`
 - Activity Bar sidebar: `src/activityBar/homeView.ts` (webview; open latest migration)
@@ -49,5 +44,3 @@ Activation: `onView:rails-workbench.home` and `onLanguage` for `ruby`, `erb`, `h
 
 - [`.gitignore`](.gitignore) — version control
 - [`.cursorignore`](.cursorignore) — Cursor indexing (similar artifacts, keep `src/` and config files indexed)
-
-Package-level `.cursorignore` files apply when a subfolder is opened as its own workspace.

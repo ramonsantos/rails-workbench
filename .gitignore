@@ -1,27 +1,22 @@
-# --- VS Code extension (rails-workbench) ---
-
 # Dependencies
-**/node_modules/
+node_modules/
 
 # TypeScript / build output
-rails-workbench/out/
-rails-workbench/dist/
-**/*.tsbuildinfo
+out/
+dist/
+*.tsbuildinfo
 
 # @vscode/test-electron: downloaded VS Code + ephemeral profile
-**/.vscode-test/
+.vscode-test/
 
 # Local package for manual install
 *.vsix
 
 # Test coverage
-**/coverage/
+coverage/
 
-# --- LSP (rails-workbench-lsp) ---
-rails-workbench-lsp/vendor/bundle/
-rails-workbench-lsp/.bundle/
-rails-workbench-lsp/tmp/
-rails-workbench-lsp/log/
+# yo code scaffold
+vsc-extension-quickstart.md
 
 # --- OS ---
 .DS_Store
