@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import * as vscode from 'vscode';
 import { parseRoutesOutput } from './parseRoutesOutput';
 import type { RouteIndex } from './routeTypes';
@@ -7,6 +7,29 @@ const CONFIG_COMMAND = 'routes.command';
 const CONFIG_CWD = 'routes.workingDirectory';
 const DEFAULT_COMMAND = 'bundle exec rails routes';
 const LOAD_TIMEOUT_MS = 30_000;
+const KILL_ESCALATION_MS = 2_000;
+const MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
+
+export interface RoutesLoadResult {
+	index: RouteIndex;
+	stderr: string;
+	ok: boolean;
+}
+
+export interface RoutesCommandConfig {
+	command: string;
+	cwd: string;
+}
+
+export type SpawnFn = typeof spawn;
+
+export interface RunRoutesCommandDeps {
+	spawnFn?: SpawnFn;
+	timeoutMs?: number;
+	killEscalationMs?: number;
+	maxOutputBytes?: number;
+	now?: () => number;
+}
 
 function routesCommand(): string {
 	return vscode.workspace
@@ -22,21 +45,55 @@ function routesWorkingDirectory(railsRoot: string): string {
 	return configured.length > 0 ? configured : railsRoot;
 }
 
-export interface RoutesLoadResult {
-	index: RouteIndex;
-	stderr: string;
+export function readRoutesCommandConfig(railsRoot: string): RoutesCommandConfig {
+	return {
+		command: routesCommand(),
+		cwd: routesWorkingDirectory(railsRoot),
+	};
 }
 
-export function runRoutesCommand(
-	railsRoot: string,
+function appendCapped(
+	current: string,
+	chunk: Buffer | string,
+	maxBytes: number,
+): { text: string; truncated: boolean } {
+	const addition = chunk.toString();
+	if (current.length >= maxBytes) {
+		return { text: current, truncated: true };
+	}
+	const room = maxBytes - current.length;
+	if (addition.length <= room) {
+		return { text: current + addition, truncated: false };
+	}
+	return { text: current + addition.slice(0, room), truncated: true };
+}
+
+/** @internal Exported for unit tests covering SIGKILL escalation. */
+export function forceKillChildProcess(child: ChildProcess): void {
+	try {
+		child.kill('SIGKILL');
+	} catch {
+		// process may already be gone
+	}
+}
+
+/**
+ * Runs the configured routes command and parses stdout.
+ * Pure enough for unit tests when `deps.spawnFn` and config are injected.
+ */
+export function runRoutesCommandWithConfig(
+	config: RoutesCommandConfig,
 	signal?: AbortSignal,
+	deps: RunRoutesCommandDeps = {},
 ): Promise<RoutesLoadResult> {
-	const command = routesCommand();
-	const cwd = routesWorkingDirectory(railsRoot);
+	const spawnFn = deps.spawnFn ?? spawn;
+	const timeoutMs = deps.timeoutMs ?? LOAD_TIMEOUT_MS;
+	const killEscalationMs = deps.killEscalationMs ?? KILL_ESCALATION_MS;
+	const maxOutputBytes = deps.maxOutputBytes ?? MAX_OUTPUT_BYTES;
 
 	return new Promise((resolve) => {
-		const child = spawn(command, {
-			cwd,
+		const child = spawnFn(config.command, {
+			cwd: config.cwd,
 			shell: true,
 			env: { ...process.env },
 		});
@@ -44,6 +101,7 @@ export function runRoutesCommand(
 		let stdout = '';
 		let stderr = '';
 		let settled = false;
+		let killEscalation: ReturnType<typeof setTimeout> | undefined;
 
 		const finish = (result: RoutesLoadResult): void => {
 			if (settled) {
@@ -51,56 +109,102 @@ export function runRoutesCommand(
 			}
 			settled = true;
 			clearTimeout(timeout);
+			if (killEscalation !== undefined) {
+				clearTimeout(killEscalation);
+				killEscalation = undefined;
+			}
 			signal?.removeEventListener('abort', onAbort);
 			resolve(result);
 		};
 
-		const timeout = setTimeout(() => {
-			child.kill();
+		const requestStop = (reason: string): void => {
+			try {
+				child.kill('SIGTERM');
+			} catch {
+				// ignore
+			}
+			killEscalation = setTimeout(
+				() => forceKillChildProcess(child),
+				killEscalationMs,
+			);
 			finish({
 				index: new Map(),
-				stderr: `Timed out after ${LOAD_TIMEOUT_MS}ms: ${command}`,
+				stderr: reason,
+				ok: false,
 			});
-		}, LOAD_TIMEOUT_MS);
+		};
+
+		const timeout = setTimeout(() => {
+			requestStop(`Timed out after ${timeoutMs}ms: ${config.command}`);
+		}, timeoutMs);
 
 		const onAbort = (): void => {
-			child.kill();
+			requestStop(`Aborted: ${config.command}`);
 		};
+
+		if (signal?.aborted) {
+			requestStop(`Aborted: ${config.command}`);
+			return;
+		}
 		signal?.addEventListener('abort', onAbort);
 
 		child.stdout?.on('data', (chunk: Buffer | string) => {
-			stdout += chunk.toString();
+			const next = appendCapped(stdout, chunk, maxOutputBytes);
+			stdout = next.text;
+			if (next.truncated) {
+				requestStop(`stdout exceeded ${maxOutputBytes} bytes`);
+			}
 		});
 		child.stderr?.on('data', (chunk: Buffer | string) => {
-			stderr += chunk.toString();
+			const next = appendCapped(stderr, chunk, maxOutputBytes);
+			stderr = next.text;
 		});
 
 		child.on('error', (error) => {
 			finish({
 				index: new Map(),
 				stderr: error.message,
+				ok: false,
 			});
 		});
 
 		child.on('close', (code) => {
+			if (settled) {
+				return;
+			}
 			if (code !== 0) {
 				finish({
 					index: new Map(),
 					stderr: stderr || `Exit code ${code ?? 'unknown'}`,
+					ok: false,
 				});
 				return;
 			}
 			finish({
 				index: parseRoutesOutput(stdout),
 				stderr: stderr.trim(),
+				ok: true,
 			});
 		});
 	});
 }
 
+export function runRoutesCommand(
+	railsRoot: string,
+	signal?: AbortSignal,
+	deps?: RunRoutesCommandDeps,
+): Promise<RoutesLoadResult> {
+	return runRoutesCommandWithConfig(
+		readRoutesCommandConfig(railsRoot),
+		signal,
+		deps,
+	);
+}
+
 export async function loadRoutesWithProgress(
 	railsRoot: string,
 	signal?: AbortSignal,
+	deps?: RunRoutesCommandDeps,
 ): Promise<RoutesLoadResult> {
 	return vscode.window.withProgress(
 		{
@@ -110,9 +214,17 @@ export async function loadRoutesWithProgress(
 		},
 		async (_progress, token) => {
 			const combined = new AbortController();
-			token.onCancellationRequested(() => combined.abort());
-			signal?.addEventListener('abort', () => combined.abort());
-			return runRoutesCommand(railsRoot, combined.signal);
+			const onTokenCancel = token.onCancellationRequested(() =>
+				combined.abort(),
+			);
+			const onOuterAbort = (): void => combined.abort();
+			signal?.addEventListener('abort', onOuterAbort);
+			try {
+				return await runRoutesCommand(railsRoot, combined.signal, deps);
+			} finally {
+				onTokenCancel.dispose();
+				signal?.removeEventListener('abort', onOuterAbort);
+			}
 		},
 	);
 }

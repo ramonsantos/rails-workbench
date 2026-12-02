@@ -1,15 +1,46 @@
-import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { pathExists } from '../rails/pathExists';
 import {
 	parseExplicitTableName,
 	parsePrimaryModelClass,
 } from './parseModelDeclaration';
 import { tableNameForModelClass } from './modelTableName';
 
+/** Cap model files per Rails root so huge trees do not block the index. */
+const MODEL_FILE_CAP = 500;
+const REBUILD_DEBOUNCE_MS = 400;
+const READ_CONCURRENCY = 12;
+
+async function mapWithConcurrency<T, R>(
+	items: T[],
+	limit: number,
+	fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+	const results: R[] = new Array(items.length);
+	let nextIndex = 0;
+
+	async function worker(): Promise<void> {
+		for (;;) {
+			const i = nextIndex++;
+			if (i >= items.length) {
+				return;
+			}
+			results[i] = await fn(items[i]);
+		}
+	}
+
+	const workers = Array.from(
+		{ length: Math.min(limit, items.length) },
+		() => worker(),
+	);
+	await Promise.all(workers);
+	return results;
+}
+
 export class ModelTableNameIndex implements vscode.Disposable {
 	private readonly byRoot = new Map<string, Map<string, string>>();
 	private readonly watchKeys = new Set<string>();
+	private readonly rebuildGeneration = new Map<string, number>();
+	private readonly rebuildTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	private readonly disposables: vscode.Disposable[] = [];
 
 	async modelPathForTable(
@@ -39,7 +70,15 @@ export class ModelTableNameIndex implements vscode.Disposable {
 			),
 		);
 		const schedule = (): void => {
-			void this.rebuild(railsRoot);
+			const existing = this.rebuildTimers.get(railsRoot);
+			if (existing) {
+				clearTimeout(existing);
+			}
+			const timer = setTimeout(() => {
+				this.rebuildTimers.delete(railsRoot);
+				void this.rebuild(railsRoot);
+			}, REBUILD_DEBOUNCE_MS);
+			this.rebuildTimers.set(railsRoot, timer);
 		};
 		watcher.onDidChange(schedule);
 		watcher.onDidCreate(schedule);
@@ -48,6 +87,9 @@ export class ModelTableNameIndex implements vscode.Disposable {
 	}
 
 	private async rebuild(railsRoot: string): Promise<void> {
+		const nextGen = (this.rebuildGeneration.get(railsRoot) ?? 0) + 1;
+		this.rebuildGeneration.set(railsRoot, nextGen);
+
 		const pattern = new vscode.RelativePattern(
 			vscode.Uri.file(railsRoot),
 			'app/models/**/*.rb',
@@ -55,26 +97,37 @@ export class ModelTableNameIndex implements vscode.Disposable {
 		const uris = await vscode.workspace.findFiles(
 			pattern,
 			undefined,
-			500,
+			MODEL_FILE_CAP,
 		);
-		const tableToPath = new Map<string, string>();
+		if (this.rebuildGeneration.get(railsRoot) !== nextGen) {
+			return;
+		}
 
-		for (const uri of uris) {
+		const entries = await mapWithConcurrency(uris, READ_CONCURRENCY, async (uri) => {
 			try {
 				const bytes = await vscode.workspace.fs.readFile(uri);
 				const source = Buffer.from(bytes).toString('utf8');
 				const className = parsePrimaryModelClass(source);
 				if (!className) {
-					continue;
+					return null;
 				}
 				const table =
 					parseExplicitTableName(source) ??
 					tableNameForModelClass(className);
-				if (!tableToPath.has(table)) {
-					tableToPath.set(table, uri.fsPath);
-				}
+				return { table, path: uri.fsPath } as const;
 			} catch {
-				// skip unreadable files
+				return null;
+			}
+		});
+
+		if (this.rebuildGeneration.get(railsRoot) !== nextGen) {
+			return;
+		}
+
+		const tableToPath = new Map<string, string>();
+		for (const entry of entries) {
+			if (entry && !tableToPath.has(entry.table)) {
+				tableToPath.set(entry.table, entry.path);
 			}
 		}
 
@@ -82,11 +135,16 @@ export class ModelTableNameIndex implements vscode.Disposable {
 	}
 
 	dispose(): void {
+		for (const timer of this.rebuildTimers.values()) {
+			clearTimeout(timer);
+		}
+		this.rebuildTimers.clear();
 		for (const d of this.disposables) {
 			d.dispose();
 		}
 		this.disposables.length = 0;
 		this.byRoot.clear();
 		this.watchKeys.clear();
+		this.rebuildGeneration.clear();
 	}
 }

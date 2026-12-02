@@ -32,7 +32,13 @@ function pluralize(word: string): string {
 	if (word.endsWith('y') && !/[aeiou]y$/i.test(word)) {
 		return `${word.slice(0, -1)}ies`;
 	}
-	if (word.endsWith('s') || word.endsWith('x') || word.endsWith('z')) {
+	if (
+		word.endsWith('s') ||
+		word.endsWith('x') ||
+		word.endsWith('z') ||
+		word.endsWith('ch') ||
+		word.endsWith('sh')
+	) {
 		return `${word}es`;
 	}
 	return `${word}s`;
@@ -54,13 +60,9 @@ function singularize(word: string): string {
 	if (word.endsWith('s') && !word.endsWith('ss')) {
 		return word.slice(0, -1);
 	}
-	if (word.endsWith('es') && word.length > 2) {
-		return word.slice(0, -2);
-	}
 	return word;
 }
 
-/** `User` → `users`, `Admin::User` uses last segment. */
 export function tableize(classOrTable: string): string {
 	const base = classOrTable.includes('::')
 		? classOrTable.split('::').pop()!
@@ -70,7 +72,6 @@ export function tableize(classOrTable: string): string {
 	return pluralize(singular);
 }
 
-/** `users` → `User` */
 export function classify(tableName: string): string {
 	const singular = singularize(tableName);
 	return singular
@@ -79,7 +80,6 @@ export function classify(tableName: string): string {
 		.join('');
 }
 
-/** `admin_roles` / `employees` → `AdminRole` / `Employee` (singularizes last segment). */
 export function classifyAssociationName(associationName: string): string {
 	const parts = associationName.split('_');
 	const last = parts.length - 1;

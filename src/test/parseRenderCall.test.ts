@@ -49,4 +49,20 @@ suite('parseRenderCall', () => {
 		const cursor = line.indexOf('render');
 		assert.strictEqual(parseRenderCall(line, cursor), null);
 	});
+
+	test('returns null without render keyword', () => {
+		assert.strictEqual(parseRenderCall('partial "x"', 1), null);
+	});
+
+	test('rejects invalid partial name characters', () => {
+		const line = `render "bad name"`;
+		const cursor = line.indexOf('bad');
+		assert.strictEqual(parseRenderCall(line, cursor), null);
+	});
+
+	test('rejects partial names that do not start with a word character', () => {
+		const line = `render "-bad"`;
+		const cursor = line.indexOf('-bad') + 1;
+		assert.strictEqual(parseRenderCall(line, cursor), null);
+	});
 });

@@ -76,12 +76,10 @@ function forEachClassOption(
 	callback: (className: string, start: number, end: number) => void,
 ): void {
 	const quotedRe = new RegExp(`${option}:\\s*(['"])([^'"]+)\\1`, 'g');
-	const quotedRanges: Array<{ start: number; end: number }> = [];
 	for (const match of callText.matchAll(quotedRe)) {
 		const className = match[2];
 		const valueStart = match.index + match[0].lastIndexOf(className);
 		const valueEnd = valueStart + className.length;
-		quotedRanges.push({ start: valueStart, end: valueEnd });
 		callback(className, valueStart, valueEnd);
 	}
 
@@ -89,13 +87,6 @@ function forEachClassOption(
 	for (const match of callText.matchAll(constantRe)) {
 		const className = match[1];
 		const valueStart = match.index + match[0].indexOf(className);
-		if (
-			quotedRanges.some(
-				(range) => valueStart >= range.start && valueStart < range.end,
-			)
-		) {
-			continue;
-		}
 		callback(className, valueStart, valueStart + className.length);
 	}
 }

@@ -14,10 +14,10 @@ suite('parseAssociationAtPosition', () => {
 	});
 
 	test('infers plural association name', () => {
-		const line = '  has_many :employees';
-		const match = parseAssociationAtPosition(line, at(line, 'employees'));
+		const line = '  has_many :articles';
+		const match = parseAssociationAtPosition(line, at(line, 'articles'));
 		assert.ok(match);
-		assert.strictEqual(match.modelClass, 'Employee');
+		assert.strictEqual(match.modelClass, 'Article');
 	});
 
 	test('class_name overrides association name target', () => {
@@ -50,38 +50,49 @@ suite('parseAssociationAtPosition', () => {
 
 	test('through resolves join model separately from association name', () => {
 		const line =
-			'  has_many :admin_roles, through: :employee_admin_roles';
-		const onAdminRoles = parseAssociationAtPosition(
-			line,
-			at(line, 'admin_roles'),
-		);
-		assert.ok(onAdminRoles);
-		assert.strictEqual(onAdminRoles.modelClass, 'AdminRole');
+			'  has_many :tags, through: :article_tags';
+		const onTags = parseAssociationAtPosition(line, at(line, 'tags'));
+		assert.ok(onTags);
+		assert.strictEqual(onTags.modelClass, 'Tag');
 
 		const onThrough = parseAssociationAtPosition(
 			line,
-			at(line, 'employee_admin_roles'),
+			at(line, 'article_tags'),
 		);
 		assert.ok(onThrough);
-		assert.strictEqual(onThrough.modelClass, 'EmployeeAdminRole');
+		assert.strictEqual(onThrough.modelClass, 'ArticleTag');
+	});
+
+	test('source infers without source_type', () => {
+		const line = '  has_many :notes, through: :links, source: :author_notes';
+		const match = parseAssociationAtPosition(line, at(line, 'author_notes'));
+		assert.ok(match);
+		assert.strictEqual(match.modelClass, 'AuthorNote');
+	});
+
+	test('source_type constant syntax', () => {
+		const line = '  has_many :notes, source_type: Author';
+		const match = parseAssociationAtPosition(line, at(line, 'Author'));
+		assert.ok(match);
+		assert.strictEqual(match.modelClass, 'Author');
 	});
 
 	test('source uses source_type when present', () => {
 		const line =
-			"  has_many :notes, through: :links, source: :student_notes, source_type: 'Employee'";
+			"  has_many :notes, through: :links, source: :author_notes, source_type: 'Author'";
 		const onSource = parseAssociationAtPosition(
 			line,
-			at(line, 'student_notes'),
+			at(line, 'author_notes'),
 		);
 		assert.ok(onSource);
-		assert.strictEqual(onSource.modelClass, 'Employee');
+		assert.strictEqual(onSource.modelClass, 'Author');
 
 		const onSourceType = parseAssociationAtPosition(
 			line,
-			at(line, 'Employee'),
+			at(line, 'Author'),
 		);
 		assert.ok(onSourceType);
-		assert.strictEqual(onSourceType.modelClass, 'Employee');
+		assert.strictEqual(onSourceType.modelClass, 'Author');
 	});
 
 	test('has_and_belongs_to_many', () => {
@@ -115,13 +126,56 @@ suite('parseAssociationAtPosition', () => {
 		);
 	});
 
+	test('does not append next line when call already closed', () => {
+		const line = '  has_many :items)';
+		const next = '           through: :join_items';
+		assert.strictEqual(
+			parseAssociationAtPosition(line, line.indexOf('join_items'), {
+				nextLine: next,
+			}),
+			null,
+		);
+	});
+
+	test('macro continues on next line', () => {
+		const line = '  has_many :lines,';
+		const next = '           class_name: "Admin::Line"';
+		const match = parseAssociationAtPosition(line, line.indexOf('lines'), {
+			nextLine: next,
+		});
+		assert.ok(match);
+		assert.strictEqual(match.modelClass, 'Admin::Line');
+	});
+
+	test('skips quoted class_name duplicate constant match', () => {
+		const line = `  belongs_to :store, class_name: 'Shop', class_name: Shop`;
+		const onQuoted = parseAssociationAtPosition(line, line.indexOf('Shop'));
+		assert.ok(onQuoted);
+		assert.strictEqual(onQuoted.modelClass, 'Shop');
+	});
+
+	test('returns null when call text lacks association macro', () => {
+		const line = '  validates :name';
+		assert.strictEqual(parseAssociationAtPosition(line, line.indexOf('name')), null);
+	});
+
+	test('continuation without macro on previous line uses next line only when open', () => {
+		const line = '           through: :join_rows';
+		assert.strictEqual(
+			parseAssociationAtPosition(line, line.indexOf('join_rows'), {
+				previousLine: '# comment',
+			}),
+			null,
+		);
+	});
+
 	test('continuation line with through on next line', () => {
-		const line1 = '  has_many :grades,';
-		const line2 = '         through: :enrollment_grades';
-		const match = parseAssociationAtPosition(line2, at(line2, 'enrollment_grades'), {
+		const line1 = '  has_many :items,';
+		const line2 = '         through: :order_items';
+		const match = parseAssociationAtPosition(line2, at(line2, 'order_items'), {
 			previousLine: line1,
 		});
 		assert.ok(match);
-		assert.strictEqual(match.modelClass, 'EnrollmentGrade');
+		assert.strictEqual(match.modelClass, 'OrderItem');
 	});
 });

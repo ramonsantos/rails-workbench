@@ -2,14 +2,16 @@ import * as assert from 'node:assert';
 import * as path from 'node:path';
 import {
 	collectPartialFilenames,
+	exactPartialPath,
 	isMatchingPartialFile,
 	normalizePartialBasename,
+	partialFilePaths,
 	resolvePartialLocation,
 } from '../partials/resolvePartial';
 import {
 	environmentRbPath,
 	railsRootCandidates,
-} from '../partials/railsRoot';
+} from '../rails/railsRoot';
 
 suite('resolvePartial', () => {
 	const railsRoot = path.join('/app', 'myapp');
@@ -95,6 +97,52 @@ suite('resolvePartial', () => {
 			'_form.html+mobile.erb',
 			'_form.html.erb',
 		]);
+	});
+
+	test('exactPartialPath and partialFilePaths', () => {
+		const dir = path.join('/app', 'views');
+		assert.strictEqual(
+			exactPartialPath(dir, 'form', 'html.erb'),
+			path.join(dir, '_form.html.erb'),
+		);
+		assert.deepStrictEqual(
+			partialFilePaths(dir, ['_form.html.erb']),
+			[path.join(dir, '_form.html.erb')],
+		);
+	});
+
+	test('rejects unknown partial prefix', () => {
+		assert.strictEqual(
+			isMatchingPartialFile('form.html.erb', 'form', ['html.erb']),
+			false,
+		);
+	});
+
+	test('locale variant with format handler extension', () => {
+		assert.strictEqual(
+			isMatchingPartialFile(
+				'_card.en.html+phone.erb',
+				'card',
+				['html+phone.erb'],
+			),
+			true,
+		);
+		assert.strictEqual(
+			isMatchingPartialFile('_card.html+print.erb', 'card', ['html+print.erb']),
+			true,
+		);
+		assert.strictEqual(
+			isMatchingPartialFile('_card.en.html+phone.erb', 'card', ['html.erb']),
+			true,
+		);
+		assert.strictEqual(
+			isMatchingPartialFile('_card.html.erb', 'card', ['xml', 'html.erb']),
+			true,
+		);
+		assert.strictEqual(
+			isMatchingPartialFile('_card.pdf.erb', 'card', ['erb']),
+			false,
+		);
 	});
 });
 

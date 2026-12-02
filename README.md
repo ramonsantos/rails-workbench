@@ -3,7 +3,7 @@
 [![CI](https://github.com/ramonsantos/rails-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/ramonsantos/rails-workbench/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-VS Code / Cursor extension for **Ruby on Rails** productivity: partials, schema, routes, unused-route scan, and related editor tooling.
+VS Code / Cursor extension for **Ruby on Rails** productivity: partials, schema, URL helpers, models, method visibility, and related editor tooling.
 
 ## Tech stack
 
@@ -11,7 +11,7 @@ VS Code / Cursor extension for **Ruby on Rails** productivity: partials, schema,
 |------|----------------|
 | Extension | TypeScript, VS Code Extension API, ESLint |
 | Targets | Ruby, ERB, Haml, Slim, `db/schema.rb`, Rails routes |
-| Config | YAML (`.rails-workbench.yml`), `package.json` settings |
+| Config | VS Code settings (`package.json` contributes) |
 
 **Topics (GitHub):** `vscode-extension`, `ruby-on-rails`, `typescript`, `cursor` — full list in [`.github/PUBLISHING.md`](.github/PUBLISHING.md).
 
@@ -20,8 +20,6 @@ VS Code / Cursor extension for **Ruby on Rails** productivity: partials, schema,
 ### Activity Bar (Rails Workbench view)
 
 - **Open latest migration** under `db/migrate/`
-- **Find unused routes** — loads `rails routes`, scans the app for `*_path` / `*_url` tokens, reports unused named routes in a Markdown editor tab
-- **Create unused routes config** — writes `.rails-workbench.yml` at the Rails root (see below)
 
 ### Partial go to definition
 
@@ -62,14 +60,7 @@ Routes are loaded by running a configurable shell command (default `bundle exec 
 - `rails-workbench.routes.command`: e.g. `docker compose exec -T web bin/rails routes`
 - `rails-workbench.routes.workingDirectory`: directory where that command should run (when not the Rails root).
 
-### Unused routes
-
-Optional project file **`.rails-workbench.yml`** at the Rails application root:
-
-- `unused_routes.primary_directories` — scanned first (default: `app/views`, `app/controllers`)
-- `unused_routes.ignore_patterns` — Ruby regexes on route helper names (e.g. Devise, Active Storage)
-
-Analysis is static (`helper_path` / `helper_url` tokens only); dynamic `url_for` or `polymorphic_path` usage may produce false positives.
+The routes command runs via the workspace shell (`shell: true`). Treat it as a trusted project setting (same trust model as VS Code tasks).
 
 ### Method visibility (Ruby)
 
@@ -84,6 +75,8 @@ Leave a setting empty to keep the theme default. Set a hex color (e.g. `#3DDC97`
 ## Configuration
 
 - `rails-workbench.partials.viewFileExtensions`: template extensions used when resolving partials (default: `html.erb`, `html.haml`, `html.slim`).
+- `rails-workbench.routes.command` / `rails-workbench.routes.workingDirectory`: how routes are loaded.
+- `rails-workbench.methodVisibility.*Color`: optional method-name colors.
 
 ## Requirements
 
@@ -102,10 +95,15 @@ npm test
 ### Local install in VS Code
 
 ```bash
-npm run compile && npx @vscode/vsce package --no-dependencies && code --install-extension ./rails-workbench-0.0.1.vsix --force
+npm run compile && npm run package && code --install-extension ./rails-workbench-0.1.0.vsix --force
 ```
 
 The `.vsix` filename includes the `version` field from `package.json`; adjust the path if you bump the version. Use `cursor --install-extension` instead of `code` when installing into Cursor.
+
+```bash
+npm run test:unit          # mocha + c8 (100% gate on pure modules)
+npm run test:integration   # @vscode/test-electron smoke tests
+```
 
 Reload the window after installing so activation events apply.
 

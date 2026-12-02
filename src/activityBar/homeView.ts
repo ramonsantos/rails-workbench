@@ -2,8 +2,9 @@ import * as vscode from 'vscode';
 import { openLatestMigration } from '../migrations/openLatestMigration';
 
 const VIEW_ID = 'rails-workbench.home';
+const OPEN_LATEST_MIGRATION_CMD = 'rails-workbench.migrations.openLatest';
 
-function getNonce(): string {
+export function getNonce(): string {
 	let text = '';
 	const possible =
 		'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -13,7 +14,10 @@ function getNonce(): string {
 	return text;
 }
 
-function homeViewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
+export function homeViewHtml(
+	webview: vscode.Webview,
+	_extensionUri: vscode.Uri,
+): string {
 	const nonce = getNonce();
 	const csp = [
 		`default-src 'none'`,
@@ -82,7 +86,10 @@ function homeViewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string
 }
 
 class RailsWorkbenchHomeViewProvider implements vscode.WebviewViewProvider {
-	constructor(private readonly extensionUri: vscode.Uri) {}
+	constructor(
+		private readonly extensionUri: vscode.Uri,
+		private readonly disposables: vscode.Disposable[],
+	) {}
 
 	resolveWebviewView(
 		webviewView: vscode.WebviewView,
@@ -98,23 +105,42 @@ class RailsWorkbenchHomeViewProvider implements vscode.WebviewViewProvider {
 			this.extensionUri,
 		);
 
-		webviewView.webview.onDidReceiveMessage((message: { type?: string }) => {
-			if (message.type === 'openLatestMigration') {
-				void openLatestMigration();
+		const viewDisposables: vscode.Disposable[] = [];
+		webviewView.webview.onDidReceiveMessage(
+			(message: { type?: string }) => {
+				if (message.type === 'openLatestMigration') {
+					void vscode.commands.executeCommand(OPEN_LATEST_MIGRATION_CMD);
+				}
+			},
+			undefined,
+			viewDisposables,
+		);
+		webviewView.onDidDispose(() => {
+			for (const d of viewDisposables) {
+				d.dispose();
 			}
-		});
+		}, undefined, viewDisposables);
+		this.disposables.push(...viewDisposables);
 	}
 }
 
 export function registerActivityBarHomeView(
 	context: vscode.ExtensionContext,
 ): void {
-	const provider = new RailsWorkbenchHomeViewProvider(context.extensionUri);
+	const provider = new RailsWorkbenchHomeViewProvider(
+		context.extensionUri,
+		context.subscriptions,
+	);
 	context.subscriptions.push(
 		vscode.window.registerWebviewViewProvider(VIEW_ID, provider, {
 			webviewOptions: {
 				retainContextWhenHidden: true,
 			},
 		}),
+		vscode.commands.registerCommand(OPEN_LATEST_MIGRATION_CMD, () =>
+			openLatestMigration(),
+		),
 	);
 }
+
+export const registerActivityBar = registerActivityBarHomeView;

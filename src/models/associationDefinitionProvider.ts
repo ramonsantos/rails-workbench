@@ -1,10 +1,9 @@
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
+import { findRailsRoot } from '../rails/railsRoot';
+import { isModelFile } from '../rails/isModelFile';
 import { pathExists } from '../rails/pathExists';
 import { parseAssociationAtPosition } from './parseAssociation';
 import { resolveModelFilePath } from './resolveModelPath';
-import { isModelFile } from '../schema/resolveTable';
-
 const SELECTOR = { language: 'ruby', scheme: 'file' } as const;
 
 export class AssociationDefinitionProvider implements vscode.DefinitionProvider {

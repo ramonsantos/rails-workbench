@@ -1,5 +1,4 @@
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
 import { buildUrlHelperSnippet } from './buildSnippet';
 import type { RouteIndexManager } from './routeIndexManager';
 
@@ -14,10 +13,7 @@ export function registerInsertUrlHelperCommand(
 				return;
 			}
 
-			const resolved = await manager.resolveForDocument(
-				editor.document,
-				(file) => findRailsRoot(file),
-			);
+			const resolved = await manager.resolveForDocument(editor.document);
 			if (!resolved || resolved.index.size === 0) {
 				void vscode.window.showWarningMessage(
 					'Rails Workbench: no routes loaded for this project.',

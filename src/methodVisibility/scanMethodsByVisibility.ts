@@ -161,8 +161,3 @@ export function scanMethodsByVisibility(source: string): MethodsByVisibility {
 
 	return result;
 }
-
-/** @deprecated Use scanMethodsByVisibility and read `.public`. */
-export function scanPublicMethods(source: string): MethodNameRange[] {
-	return scanMethodsByVisibility(source).public;
-}

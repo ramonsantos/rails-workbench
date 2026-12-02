@@ -6,7 +6,7 @@ Use this when making the repository public (About sidebar on GitHub).
 
 Copy into **Settings → General → Description** or run `scripts/set-github-about.sh`:
 
-> VS Code and Cursor extension for Ruby on Rails: partials, schema, routes, and unused-route scan.
+> VS Code and Cursor extension for Ruby on Rails: partials, schema, routes, models, and method visibility.
 
 Shorter alternative:
 
@@ -30,6 +30,8 @@ Point **About → Website** to the extension README or a future Marketplace list
 - [ ] Add `LICENSE` (root) — MIT.
 - [ ] Enable GitHub Actions on the repo so CI badge works.
 - [ ] Decide default branch protection on `main` (optional).
+- [ ] Confirm README/feature list matches shipped commands (no unused-routes claims).
+- [ ] Run `npm run package` and confirm the `.vsix` excludes `out/test`.
 
 ## CLI (`gh`)
 

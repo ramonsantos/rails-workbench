@@ -1,15 +1,8 @@
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
+import { RUBY_AND_VIEW_SELECTORS } from '../shared/selectors';
 import { parseColumnAccessAtPosition } from './parseColumnAccess';
 import { resolveTable } from './resolveTable';
 import type { SchemaStore } from './schemaStore';
-
-const SELECTOR = [
-	{ language: 'ruby', scheme: 'file' },
-	{ language: 'erb', scheme: 'file' },
-	{ language: 'haml', scheme: 'file' },
-	{ language: 'slim', scheme: 'file' },
-] as const;
 
 export class SchemaDefinitionProvider implements vscode.DefinitionProvider {
 	constructor(private readonly store: SchemaStore) {}
@@ -24,10 +17,7 @@ export class SchemaDefinitionProvider implements vscode.DefinitionProvider {
 			return undefined;
 		}
 
-		const resolved = await this.store.resolveForDocument(
-			document,
-			(file) => findRailsRoot(file),
-		);
+		const resolved = await this.store.resolveForDocument(document);
 		if (!resolved) {
 			return undefined;
 		}
@@ -69,7 +59,7 @@ export function registerSchemaDefinitionProvider(
 	store: SchemaStore,
 ): void {
 	const provider = new SchemaDefinitionProvider(store);
-	for (const selector of SELECTOR) {
+	for (const selector of RUBY_AND_VIEW_SELECTORS) {
 		context.subscriptions.push(
 			vscode.languages.registerDefinitionProvider(selector, provider),
 		);

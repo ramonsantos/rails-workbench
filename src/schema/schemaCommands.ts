@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
+import { findRailsRoot } from '../rails/railsRoot';
 import type { SchemaStore } from './schemaStore';
 
 export function registerSchemaCommands(
@@ -24,10 +24,7 @@ export function registerSchemaCommands(
 
 				let tableNames = store.getTableNames(railsRoot);
 				if (tableNames.length === 0 && editor) {
-					await store.resolveForDocument(
-						editor.document,
-						(file) => findRailsRoot(file),
-					);
+					await store.resolveForDocument(editor.document);
 					tableNames = store.getTableNames(railsRoot);
 				}
 
@@ -42,10 +39,7 @@ export function registerSchemaCommands(
 				}
 
 				if (editor) {
-					const resolved = await store.resolveForDocument(
-						editor.document,
-						(file) => findRailsRoot(file),
-					);
+					const resolved = await store.resolveForDocument(editor.document);
 					const table = resolved?.schema.tables.get(picked);
 					if (!table) {
 						void vscode.window.showWarningMessage(
@@ -79,10 +73,7 @@ export function registerSchemaCommands(
 					return;
 				}
 
-				const resolved = await store.resolveForDocument(
-					editor.document,
-					(file) => findRailsRoot(file),
-				);
+				const resolved = await store.resolveForDocument(editor.document);
 				if (!resolved) {
 					void vscode.window.showWarningMessage(
 						'Rails Workbench: no schema.rb found for this project.',

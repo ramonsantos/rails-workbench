@@ -23,13 +23,17 @@ User-facing chat with contributors may be in any language; **artifacts in git st
 ## Extension development
 
 - Entry: `src/extension.ts`
-- Activity Bar sidebar: `src/activityBar/homeView.ts` (webview; open latest migration)
+- Shared helpers: `src/shared/` (selectors, escapeRegex, stringCase)
+- Rails infrastructure: `src/rails/` (railsRoot, pathExists, inflect, isModelFile)
+- Activity Bar sidebar: `src/activityBar/homeView.ts` (webview; open latest migration command)
 - Latest migration: `src/migrations/` (`pickLatestMigration`, `openLatestMigration`)
-- Partial go-to-definition: `src/partials/` (`parseRenderCall`, `resolvePartial`, `definitionProvider`)
-- URL helpers (routes): `src/routes/` (`parseRoutesOutput`, `loadRoutes`, definition/completion providers). Routes are loaded via configurable shell command `rails-workbench.routes.command`
-- DB schema: `src/schema/` (`parseSchema`, `SchemaStore`, column definition/completion)
-- Build: `npm run compile` (output in `out/`, not committed)
-- Tests: `npm test` (uses `@vscode/test-electron`; downloads VS Code into `.vscode-test/`)
+- Partial go-to-definition: `src/partials/`
+- URL helpers (routes): `src/routes/` — load via `rails-workbench.routes.command`
+- DB schema: `src/schema/`
+- Models / associations: `src/models/`
+- Method visibility decorations: `src/methodVisibility/`
+- Build: `npm run compile` (tsc → `out/`); `npm run bundle` (esbuild for publish)
+- Tests: `npm run test:unit` (mocha + c8), `npm run test:integration` (`@vscode/test-electron`)
 - Local install: `npx @vscode/vsce package --no-dependencies` → install the generated `.vsix`
 
 Activation: `onView:rails-workbench.home` and `onLanguage` for `ruby`, `erb`, `haml`, and `slim`.

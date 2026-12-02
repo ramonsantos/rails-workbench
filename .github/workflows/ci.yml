@@ -21,5 +21,33 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - run: npm ci
+      - run: npm run lint
       - run: npm run compile
-      - run: npm test
+      - run: npm run test:unit
+
+      - name: Cache VS Code test download
+        uses: actions/cache@v4
+        with:
+          path: .vscode-test
+          key: vscode-test-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npm run test:integration
+
+      - name: Package VSIX dry-run
+        run: |
+          npm run package
+          test -f rails-workbench-*.vsix
+          # Fail if test artifacts leaked into the package
+          unzip -l rails-workbench-*.vsix | tee /tmp/vsix-list.txt
+          if grep -E 'out/test/|\.test\.js' /tmp/vsix-list.txt; then
+            echo "VSIX must not contain test files" >&2
+            exit 1
+          fi
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          if-no-files-found: ignore

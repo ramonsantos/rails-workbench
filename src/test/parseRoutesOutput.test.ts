@@ -35,11 +35,11 @@ suite('parseRoutesOutput', () => {
 	test('parses Rails 8 Routes for application banner', () => {
 		const output = `Routes for application:
                                       Prefix Verb   URI Pattern                       Controller#Action
-                             admin_employees GET    /admin/employees(.:format)        admin/employees#index
-                          new_admin_employee GET    /admin/employees/new(.:format)    admin/employees#new`;
+                             admin_articles GET    /admin/articles(.:format)        admin/articles#index
+                          new_admin_article GET    /admin/articles/new(.:format)    admin/articles#new`;
 		const index = parseRoutesOutput(output);
-		assert.ok(index.get('admin_employees'));
-		assert.ok(index.get('new_admin_employee'));
+		assert.ok(index.get('admin_articles'));
+		assert.ok(index.get('new_admin_article'));
 	});
 
 	test('ignores engine route blocks', () => {
@@ -61,5 +61,60 @@ Routes for Rswag::Ui::Engine:
 		assert.ok(login);
 		assert.ok(login!.methods.has('GET'));
 		assert.ok(login!.methods.has('POST'));
+	});
+
+	test('merges verbs for same action on continuation rows', () => {
+		const output = `products GET /products(.:format) products#index
+                 HEAD /products(.:format) products#index`;
+		const index = parseRoutesOutput(output);
+		const route = index.get('products');
+		assert.ok(route);
+		assert.ok(route!.methods.has('HEAD'));
+	});
+
+	test('ignores continuation without helper prefix', () => {
+		const output = `POST /products(.:format) products#create`;
+		assert.strictEqual(parseRoutesOutput(output).size, 0);
+	});
+
+	test('skips standalone engine header lines', () => {
+		const output = `Routes for MissionControl::Jobs::Engine:
+        home GET / home#index`;
+		const index = parseRoutesOutput(output);
+		assert.strictEqual(index.has('home'), false);
+	});
+
+	test('drops continuation rows when helper record missing', () => {
+		const output = `unknown_helper GET /x x#y
+                 POST /x x#z`;
+		assert.deepStrictEqual(
+			[...parseRoutesOutput(output).keys()],
+			['unknown_helper'],
+		);
+	});
+
+	test('skips empty lines and engine header rows', () => {
+		const output = `
+Routes for Custom::Engine:
+
+   
+products GET /products products#index`;
+		assert.ok(parseRoutesOutput(output).get('products'));
+	});
+
+	test('ignores non-route lines in output', () => {
+		const output = `not a route line
+products GET /products products#index`;
+		const index = parseRoutesOutput(output);
+		assert.ok(index.get('products'));
+	});
+
+	test('engine block ends on blank line', () => {
+		const output = `Routes for Foo::Engine:
+  dummy GET /d d#i
+
+        root GET / root#index`;
+		const index = parseRoutesOutput(output);
+		assert.ok(index.get('root'));
 	});
 });

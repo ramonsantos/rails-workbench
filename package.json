@@ -1,9 +1,29 @@
 {
   "name": "rails-workbench",
   "displayName": "Rails Workbench",
-  "description": "Rails-oriented VS Code tools: partials, routes, db/schema columns, and configurable routes loading.",
+  "description": "Rails tools for VS Code/Cursor: partials, schema columns, URL helpers, model associations, method visibility, and migrations.",
   "icon": "media/icon.png",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "publisher": "ramonsantos",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ramonsantos/rails-workbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ramonsantos/rails-workbench/issues"
+  },
+  "homepage": "https://github.com/ramonsantos/rails-workbench#readme",
+  "keywords": [
+    "rails",
+    "ruby",
+    "ruby-on-rails",
+    "erb",
+    "haml",
+    "slim",
+    "schema",
+    "partials"
+  ],
   "engines": {
     "vscode": "^1.138.0"
   },
@@ -37,7 +57,7 @@
         "rails-workbench.routes.command": {
           "type": "string",
           "default": "bundle exec rails routes",
-          "description": "Shell command whose stdout is parsed as `rails routes` output (e.g. docker compose exec -T web bin/rails routes)."
+          "description": "Shell command whose stdout is parsed as `rails routes` output (e.g. docker compose exec -T web bin/rails routes). Runs via the workspace shell; treat as a trusted project setting."
         },
         "rails-workbench.routes.workingDirectory": {
           "type": "string",
@@ -97,26 +117,40 @@
         "command": "rails-workbench.schema.insert",
         "category": "Rails Workbench",
         "title": "Insert Schema Column"
+      },
+      {
+        "command": "rails-workbench.migrations.openLatest",
+        "category": "Rails Workbench",
+        "title": "Open Latest Migration"
       }
     ]
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "npm run compile && npm run bundle",
     "compile": "tsc -p ./",
+    "bundle": "node esbuild.mjs",
     "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
-    "test": "vscode-test"
+    "pretest": "npm run compile && npm run lint",
+    "test:unit": "c8 --config c8.config.json mocha --config .mocharc.cjs",
+    "test:integration": "vscode-test",
+    "test": "npm run test:unit && npm run test:integration",
+    "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
-    "@types/vscode": "^1.138.0",
+    "@eslint/js": "^10.0.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "typescript-eslint": "^8.61.1",
-    "eslint": "^10.5.0",
-    "typescript": "^6.0.3",
+    "@types/vscode": "^1.138.0",
     "@vscode/test-cli": "^0.0.15",
-    "@vscode/test-electron": "^3.0.0"
+    "@vscode/test-electron": "^3.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "c8": "^12.0.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.5.0",
+    "mocha": "^12.0.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.61.1"
   },
   "overrides": {
     "diff": "^8.0.4",

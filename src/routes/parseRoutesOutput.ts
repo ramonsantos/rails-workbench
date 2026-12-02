@@ -14,7 +14,7 @@ const ROUTE_ROW =
 /** Rails 8+ prints this before the main route table. */
 const ROUTES_FOR_APPLICATION = /^\s*Routes for application:/i;
 /** Mounted engines, e.g. `Routes for MissionControl::Jobs::Engine`. */
-const ROUTES_FOR_ENGINE = /^\s*Routes for .+::Engine\b/i;
+const ROUTES_FOR_ENGINE = /^\s*Routes for [\w:]+::Engine\b/i;
 const HEADER_PREFIX = /^\s*Prefix\s+Verb/i;
 const APPLICATION_HEADER =
 	/^\s*Prefix\s+Verb\s+URI Pattern\s+Controller#Action/i;
@@ -42,7 +42,8 @@ function toRecord(entry: MutableRoute): RouteRecord {
 	};
 }
 
-function shouldSkipLine(line: string): boolean {
+/** @internal Exported for unit tests. */
+export function shouldSkipRoutesLine(line: string): boolean {
 	const trimmed = line.trim();
 	if (trimmed.length === 0) {
 		return true;
@@ -74,9 +75,17 @@ function newMutable(
 /**
  * Parses stdout from `rails routes` into a helper-name → route record map.
  */
-export function parseRoutesOutput(stdout: string): RouteIndex {
-	const map = new Map<string, RouteRecord>();
-	let lastHelper: string | null = null;
+export interface ParseRoutesOutputState {
+	readonly map?: Map<string, RouteRecord>;
+	readonly lastHelper?: string | null;
+}
+
+export function parseRoutesOutput(
+	stdout: string,
+	initial: ParseRoutesOutputState = {},
+): RouteIndex {
+	const map: Map<string, RouteRecord> = initial.map ?? new Map();
+	let lastHelper: string | null = initial.lastHelper ?? null;
 	let inEngineBlock = false;
 
 	for (const rawLine of stdout.split(/\r?\n/)) {
@@ -100,7 +109,7 @@ export function parseRoutesOutput(stdout: string): RouteIndex {
 		if (APPLICATION_HEADER.test(line)) {
 			continue;
 		}
-		if (shouldSkipLine(line)) {
+		if (shouldSkipRoutesLine(line)) {
 			continue;
 		}
 

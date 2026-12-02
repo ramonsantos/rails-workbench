@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { escapeRegex } from '../shared/escapeRegex';
 
 export interface PartialResolution {
 	directory: string;
@@ -38,10 +39,6 @@ export function exactPartialPath(
 	extension: string,
 ): string {
 	return path.join(directory, `_${basename}.${extension}`);
-}
-
-function escapeRegex(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**

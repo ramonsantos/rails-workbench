@@ -4,7 +4,7 @@ import {
 	MethodsByVisibility,
 	parseOptionalMethodColor,
 	scanMethodsByVisibility,
-} from './scanPublicMethods';
+} from './scanMethodsByVisibility';
 
 const DEBOUNCE_MS = 150;
 
@@ -43,7 +43,7 @@ export function registerMethodVisibility(
 		vscode.TextEditorDecorationType
 	>();
 	const decorationColor = new Map<MethodVisibility, string>();
-	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+	const debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	const editorCache = new Map<string, MethodsByVisibility>();
 
 	const disposeAllDecorations = (): void => {
@@ -52,6 +52,13 @@ export function registerMethodVisibility(
 		}
 		decorationByVisibility.clear();
 		decorationColor.clear();
+	};
+
+	const clearAllDebounceTimers = (): void => {
+		for (const timer of debounceTimers.values()) {
+			clearTimeout(timer);
+		}
+		debounceTimers.clear();
 	};
 
 	const decorationForVisibility = (
@@ -134,18 +141,21 @@ export function registerMethodVisibility(
 		if (document.languageId !== 'ruby') {
 			return;
 		}
-		if (debounceTimer) {
-			clearTimeout(debounceTimer);
+		const key = document.uri.toString();
+		const existing = debounceTimers.get(key);
+		if (existing) {
+			clearTimeout(existing);
 		}
-		debounceTimer = setTimeout(() => {
-			debounceTimer = undefined;
+		const timer = setTimeout(() => {
+			debounceTimers.delete(key);
 			invalidateDocument(document.uri);
 			for (const editor of vscode.window.visibleTextEditors) {
-				if (editor.document.uri.toString() === document.uri.toString()) {
+				if (editor.document.uri.toString() === key) {
 					applyToEditor(editor);
 				}
 			}
 		}, DEBOUNCE_MS);
+		debounceTimers.set(key, timer);
 	};
 
 	const onConfigChange = (e: vscode.ConfigurationChangeEvent): void => {
@@ -161,7 +171,10 @@ export function registerMethodVisibility(
 	};
 
 	context.subscriptions.push({
-		dispose: disposeAllDecorations,
+		dispose: () => {
+			clearAllDebounceTimers();
+			disposeAllDecorations();
+		},
 	});
 
 	context.subscriptions.push(
@@ -184,7 +197,13 @@ export function registerMethodVisibility(
 			}
 		}),
 		vscode.workspace.onDidCloseTextDocument((doc) => {
-			editorCache.delete(doc.uri.toString());
+			const key = doc.uri.toString();
+			editorCache.delete(key);
+			const timer = debounceTimers.get(key);
+			if (timer) {
+				clearTimeout(timer);
+				debounceTimers.delete(key);
+			}
 		}),
 		vscode.workspace.onDidChangeConfiguration(onConfigChange),
 	);

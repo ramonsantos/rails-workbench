@@ -1,25 +1,8 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
+import { findRailsRootForWorkbench } from '../rails/railsRoot';
 import { pathExists } from '../rails/pathExists';
 import { pickLatestMigration } from './pickLatestMigration';
-
-export async function findRailsRootForWorkbench(): Promise<string | null> {
-	const active = vscode.window.activeTextEditor;
-	if (active) {
-		const root = await findRailsRoot(active.document.fileName);
-		if (root) {
-			return root;
-		}
-	}
-	for (const folder of vscode.workspace.workspaceFolders ?? []) {
-		const root = await findRailsRoot(folder.uri.fsPath);
-		if (root) {
-			return root;
-		}
-	}
-	return null;
-}
 
 export async function resolveLatestMigrationPath(
 	railsRoot: string,

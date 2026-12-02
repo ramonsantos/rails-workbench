@@ -39,4 +39,18 @@ suite('parseSchema', () => {
 		assert.ok(tables.get('people'));
 		assert.ok(tables.get('people')!.columns.get('age'));
 	});
+
+	test('skips non-column t.index rows', () => {
+		const source = `create_table "users" do |t|
+  t.index "email"
+  t.string "email"
+end`;
+		const { tables } = parseSchema(source);
+		assert.strictEqual(tables.get('users')!.columns.size, 1);
+	});
+
+	test('handles lines outside create_table', () => {
+		const source = `# comment only`;
+		assert.strictEqual(parseSchema(source).tables.size, 0);
+	});
 });

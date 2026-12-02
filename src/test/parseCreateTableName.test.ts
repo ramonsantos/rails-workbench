@@ -24,4 +24,11 @@ suite('parseCreateTableNameAtPosition', () => {
 		const line = '  create_table "users" do |t|';
 		assert.strictEqual(parseCreateTableNameAtPosition(line, at(line, 'create')), null);
 	});
+
+	test('returns null when line does not match', () => {
+		assert.strictEqual(
+			parseCreateTableNameAtPosition('  add_column :users', 0),
+			null,
+		);
+	});
 });

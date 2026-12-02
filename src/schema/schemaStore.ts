@@ -1,11 +1,10 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { pathExists } from '../rails/pathExists';
-import { environmentRbPath } from '../partials/railsRoot';
+import { findRailsRoot } from '../rails/railsRoot';
 import { parseSchema } from './parseSchema';
 import type { ParsedSchema } from './schemaTypes';
 
-const SCHEMA_GLOB = '**/db/schema.rb';
 const DEBOUNCE_MS = 500;
 
 export interface ResolvedSchema {
@@ -18,41 +17,12 @@ export class SchemaStore implements vscode.Disposable {
 	private readonly schemas = new Map<string, ParsedSchema>();
 	private readonly schemaUris = new Map<string, vscode.Uri>();
 	private readonly watchedRoots = new Set<string>();
+	private readonly refreshGeneration = new Map<string, number>();
 	private readonly disposables: vscode.Disposable[] = [];
 
-	constructor() {
-		void this.initialize();
-	}
-
-	private async initialize(): Promise<void> {
-		const roots = await this.discoverSchemaRoots();
-		for (const { root, uri } of roots) {
-			await this.refresh(root, uri);
-			this.watchSchema(root);
-		}
-	}
-
-	private async discoverSchemaRoots(): Promise<
-		Array<{ root: string; uri: vscode.Uri }>
-	> {
-		const files = await vscode.workspace.findFiles(
-			SCHEMA_GLOB,
-			'**/node_modules/**',
-		);
-		const seen = new Set<string>();
-		const result: Array<{ root: string; uri: vscode.Uri }> = [];
-		for (const uri of files) {
-			const schemaPath = uri.fsPath;
-			const root = path.dirname(path.dirname(schemaPath));
-			if (seen.has(root)) {
-				continue;
-			}
-			if (await pathExists(vscode.Uri.file(environmentRbPath(root)))) {
-				seen.add(root);
-				result.push({ root, uri });
-			}
-		}
-		return result;
+	private clearSchemaForRoot(railsRoot: string): void {
+		this.schemas.delete(railsRoot);
+		this.schemaUris.delete(railsRoot);
 	}
 
 	private watchSchema(railsRoot: string): void {
@@ -73,6 +43,9 @@ export class SchemaStore implements vscode.Disposable {
 		};
 		watcher.onDidChange(schedule);
 		watcher.onDidCreate(schedule);
+		watcher.onDidDelete(() => {
+			this.clearSchemaForRoot(railsRoot);
+		});
 		this.disposables.push(watcher, {
 			dispose: () => {
 				if (timer) {
@@ -83,22 +56,33 @@ export class SchemaStore implements vscode.Disposable {
 	}
 
 	async refresh(railsRoot: string, uri: vscode.Uri): Promise<void> {
+		const nextGen = (this.refreshGeneration.get(railsRoot) ?? 0) + 1;
+		this.refreshGeneration.set(railsRoot, nextGen);
+
 		try {
 			const bytes = await vscode.workspace.fs.readFile(uri);
+			if (this.refreshGeneration.get(railsRoot) !== nextGen) {
+				return;
+			}
 			const source = Buffer.from(bytes).toString('utf8');
 			const parsed = parseSchema(source);
+			if (this.refreshGeneration.get(railsRoot) !== nextGen) {
+				return;
+			}
 			this.schemas.set(railsRoot, parsed);
 			this.schemaUris.set(railsRoot, uri);
 		} catch {
-			this.schemas.delete(railsRoot);
+			if (this.refreshGeneration.get(railsRoot) !== nextGen) {
+				return;
+			}
+			this.clearSchemaForRoot(railsRoot);
 		}
 	}
 
 	async resolveForDocument(
 		document: vscode.TextDocument,
-		findRoot: (file: string) => Promise<string | null>,
 	): Promise<ResolvedSchema | null> {
-		const railsRoot = await findRoot(document.fileName);
+		const railsRoot = await findRailsRoot(document.fileName);
 		if (!railsRoot) {
 			return null;
 		}
@@ -111,6 +95,8 @@ export class SchemaStore implements vscode.Disposable {
 			}
 			await this.refresh(railsRoot, uri);
 		}
+
+		this.watchSchema(railsRoot);
 
 		const schema = this.schemas.get(railsRoot);
 		const schemaUri = this.schemaUris.get(railsRoot);
@@ -134,5 +120,6 @@ export class SchemaStore implements vscode.Disposable {
 		this.schemas.clear();
 		this.schemaUris.clear();
 		this.watchedRoots.clear();
+		this.refreshGeneration.clear();
 	}
 }

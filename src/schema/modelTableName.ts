@@ -1,13 +1,6 @@
-import { classify } from './inflect';
+import { classify } from '../rails/inflect';
+import { segmentToSnake } from '../shared/stringCase';
 
-function segmentToSnake(segment: string): string {
-	return segment
-		.replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
-		.replace(/([a-z\d])([A-Z])/g, '$1_$2')
-		.toLowerCase();
-}
-
-/** `User` → `users`; `Admin::User` → `admin_users` (does not use tableize). */
 export function tableNameForModelClass(className: string): string {
 	const segments = className.split('::').map(segmentToSnake);
 	const last = segments[segments.length - 1];
@@ -37,9 +30,6 @@ function singularizeTableSegment(word: string): string {
 	}
 	if (word.endsWith('s') && !word.endsWith('ss')) {
 		return word.slice(0, -1);
-	}
-	if (word.endsWith('es') && word.length > 2) {
-		return word.slice(0, -2);
 	}
 	return word;
 }
@@ -72,9 +62,7 @@ export function modelClassCandidatesFromTable(tableName: string): string[] {
 		const nsParts = parts.slice(0, i);
 		const tablePart = parts.slice(i).join('_');
 		const singular = singularizeTableSegment(tablePart);
-		const nsClass = nsParts
-			.map(capitalizeSegment)
-			.join('::');
+		const nsClass = nsParts.map(capitalizeSegment).join('::');
 		const modelClass = `${nsClass}::${capitalizeSegment(singular)}`;
 		add(modelClass);
 	}

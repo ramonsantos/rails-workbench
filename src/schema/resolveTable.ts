@@ -1,12 +1,9 @@
 import * as path from 'node:path';
-import { tableize } from './inflect';
+import { isModelFile } from '../rails/isModelFile';
+import { tableize } from '../rails/inflect';
 import type { ParsedSchema, TableRecord } from './schemaTypes';
 
-const MODEL_FILE = /[/\\]app[/\\]models[/\\].+\.rb$/i;
-
-export function isModelFile(filePath: string): boolean {
-	return MODEL_FILE.test(filePath);
-}
+export { isModelFile } from '../rails/isModelFile';
 
 export function tableNameForModelFile(
 	filePath: string,

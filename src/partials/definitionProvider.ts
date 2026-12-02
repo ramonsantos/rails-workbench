@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
+import { findRailsRoot } from '../rails/railsRoot';
+import { VIEW_SELECTORS } from '../shared/selectors';
 import { pathExists } from '../rails/pathExists';
 import { parseRenderCall } from './parseRenderCall';
 import {
@@ -8,12 +9,6 @@ import {
 	partialFilePaths,
 	resolvePartialLocation,
 } from './resolvePartial';
-
-const VIEW_LANGUAGES = [
-	{ language: 'erb', scheme: 'file' },
-	{ language: 'haml', scheme: 'file' },
-	{ language: 'slim', scheme: 'file' },
-] as const;
 
 const CONFIG_KEY = 'partials.viewFileExtensions';
 
@@ -116,11 +111,9 @@ export class PartialDefinitionProvider implements vscode.DefinitionProvider {
 	}
 }
 
-export function registerPartialDefinitionProvider(
-	context: vscode.ExtensionContext,
-): void {
+export function registerPartials(context: vscode.ExtensionContext): void {
 	const provider = new PartialDefinitionProvider();
-	for (const selector of VIEW_LANGUAGES) {
+	for (const selector of VIEW_SELECTORS) {
 		context.subscriptions.push(
 			vscode.languages.registerDefinitionProvider(selector, provider),
 		);

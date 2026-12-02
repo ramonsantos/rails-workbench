@@ -6,7 +6,7 @@ export interface RenderPartialMatch {
 	nameEnd: number;
 }
 
-const PARTIAL_NAME = /[\w./-]+/;
+const PARTIAL_NAME = /^\w[\w./-]*$/;
 
 const RENDER_TEMPLATE_OR_FILE =
 	/\brender\s*\(?\s*:?\s*(?:template|file)\s*[:=]/;

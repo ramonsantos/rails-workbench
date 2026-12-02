@@ -3,8 +3,7 @@ import {
 	isValidHexColor,
 	parseOptionalMethodColor,
 	scanMethodsByVisibility,
-	scanPublicMethods,
-} from '../methodVisibility/scanPublicMethods';
+} from '../methodVisibility/scanMethodsByVisibility';
 
 function names(
 	source: string,
@@ -70,6 +69,16 @@ end`;
   end
 end`;
 		assert.deepStrictEqual(names(source, 'public'), ['forced']);
+	});
+
+	test('singleton class is class-like', () => {
+		const source = `class Foo
+  class << self
+    def config
+    end
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'public'), ['config']);
 	});
 
 	test('def self.foo highlights foo', () => {
@@ -152,19 +161,36 @@ end`;
 		assert.deepStrictEqual(names(source, 'public'), ['outer']);
 	});
 
-	test('scanPublicMethods returns only public ranges', () => {
+	test('single-quoted strings hide comment markers', () => {
 		const source = `class Foo
-  def a
-  end
-  private
-  def b
+  x = 'foo # bar'
+  def visible
   end
 end`;
-		assert.deepStrictEqual(
-			scanPublicMethods(source).map((r) => source.slice(r.start, r.end)),
-			['a'],
-		);
+		assert.deepStrictEqual(names(source, 'public'), ['visible']);
 	});
+
+	test('ignores visibility keywords inside strings and escapes', () => {
+		const source = `class Foo
+  msg = "private \\n other"
+  def still_ok
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'public'), ['still_ok']);
+	});
+
+	test('tracks block openings as stack frames', () => {
+		const source = `class Foo
+  def alpha
+    if true
+      def ignored
+      end
+    end
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'public'), ['alpha']);
+	});
+
 });
 
 suite('parseOptionalMethodColor', () => {

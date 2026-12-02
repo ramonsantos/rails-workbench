@@ -1,7 +1,6 @@
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
+import { tableize } from '../rails/inflect';
 import { buildColumnCompletions } from './buildColumnCompletions';
-import { tableize } from './inflect';
 import { isModelFile, tableNameForModelFile } from './resolveTable';
 import type { SchemaStore } from './schemaStore';
 
@@ -21,10 +20,7 @@ export class SchemaColonCompletionProvider
 			.getText(new vscode.Range(new vscode.Position(position.line, 0), position))
 			.trimEnd();
 
-		const resolved = await this.store.resolveForDocument(
-			document,
-			(file) => findRailsRoot(file),
-		);
+		const resolved = await this.store.resolveForDocument(document);
 		if (!resolved) {
 			return undefined;
 		}

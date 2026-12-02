@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
+import { isModelFile } from '../rails/isModelFile';
 import { pathExists } from '../rails/pathExists';
 import { resolveModelFilePath } from '../models/resolveModelPath';
 import { modelClassCandidatesFromTable } from './modelTableName';
@@ -12,7 +12,6 @@ import {
 	parsePrimaryModelClass,
 } from './parseModelDeclaration';
 import { tableNameForModelClass } from './modelTableName';
-import { isModelFile } from './resolveTable';
 import type { SchemaStore } from './schemaStore';
 
 const SELECTOR = { language: 'ruby', scheme: 'file' } as const;
@@ -73,10 +72,7 @@ export class SchemaModelDefinitionProvider implements vscode.DefinitionProvider 
 			return undefined;
 		}
 
-		const resolved = await this.store.resolveForDocument(
-			document,
-			(file) => findRailsRoot(file),
-		);
+		const resolved = await this.store.resolveForDocument(document);
 		if (!resolved) {
 			return undefined;
 		}
@@ -146,10 +142,7 @@ export class SchemaModelDefinitionProvider implements vscode.DefinitionProvider 
 			return undefined;
 		}
 
-		const resolved = await this.store.resolveForDocument(
-			document,
-			(file) => findRailsRoot(file),
-		);
+		const resolved = await this.store.resolveForDocument(document);
 		if (!resolved) {
 			return undefined;
 		}

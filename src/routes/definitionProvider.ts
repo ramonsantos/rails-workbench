@@ -1,17 +1,10 @@
 import * as vscode from 'vscode';
-import { findRailsRoot } from '../rails/findRailsRoot';
+import { RUBY_AND_VIEW_SELECTORS } from '../shared/selectors';
 import { pathExists } from '../rails/pathExists';
 import { actionDefinitionPosition } from './actionLocation';
 import { controllerRbPath } from './controllerPath';
 import { parseUrlHelperAtPosition } from './parseUrlHelper';
 import type { RouteIndexManager } from './routeIndexManager';
-
-const ROUTE_LANGUAGES = [
-	{ language: 'ruby', scheme: 'file' },
-	{ language: 'erb', scheme: 'file' },
-	{ language: 'haml', scheme: 'file' },
-	{ language: 'slim', scheme: 'file' },
-] as const;
 
 export class RouteDefinitionProvider implements vscode.DefinitionProvider {
 	constructor(private readonly manager: RouteIndexManager) {}
@@ -26,10 +19,7 @@ export class RouteDefinitionProvider implements vscode.DefinitionProvider {
 			return undefined;
 		}
 
-		const resolved = await this.manager.resolveForDocument(
-			document,
-			(file) => findRailsRoot(file),
-		);
+		const resolved = await this.manager.resolveForDocument(document);
 		if (!resolved) {
 			return undefined;
 		}
@@ -74,7 +64,7 @@ export function registerRouteDefinitionProvider(
 	manager: RouteIndexManager,
 ): void {
 	const provider = new RouteDefinitionProvider(manager);
-	for (const selector of ROUTE_LANGUAGES) {
+	for (const selector of RUBY_AND_VIEW_SELECTORS) {
 		context.subscriptions.push(
 			vscode.languages.registerDefinitionProvider(selector, provider),
 		);

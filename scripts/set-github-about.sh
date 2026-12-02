@@ -6,7 +6,7 @@ if ! command -v gh >/dev/null 2>&1; then
 	exit 1
 fi
 
-DESCRIPTION='VS Code and Cursor extension for Ruby on Rails: partials, schema, routes, and unused-route scan.'
+DESCRIPTION='VS Code and Cursor extension for Ruby on Rails: partials, schema, routes, models, and method visibility.'
 
 TOPICS=(
 	vscode-extension

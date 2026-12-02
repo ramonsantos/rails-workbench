@@ -1,4 +1,4 @@
-import { classify } from './inflect';
+import { classify } from '../rails/inflect';
 import type { ColumnRecord, ParsedSchema, TableRecord } from './schemaTypes';
 
 const CREATE_TABLE =
