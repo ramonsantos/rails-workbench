@@ -31,7 +31,7 @@ Supported forms include:
 - `render partial: "admin/header"`
 - `render :partial => 'shared/footer'`
 
-When locale or variant files exist (`_form.en.html.erb`, `_form.html+phone.erb`), all matching candidates are offered.
+When locale or variant files exist (`_form.en.html.erb`, `_form.html+phone.erb`), all matching candidates are offered. Resolved paths stay inside the Rails app tree (no escape via `..`).
 
 ### Database schema (`db/schema.rb`)
 
@@ -45,7 +45,7 @@ Requires `db/schema.rb` in the project. For `schema_format = :sql`, keep generat
 
 ### Models and associations
 
-In **Ruby** files under `app/models`, **Go to Definition** on `has_many`, `belongs_to`, `has_one`, and related macros jumps to the associated model when the target can be resolved.
+In **Ruby** files under `app/models`, **Go to Definition** on `has_many`, `belongs_to`, `has_one`, and related macros jumps to the associated model when the target can be resolved. Model paths are confined to `app/models` under the Rails root.
 
 ### URL helpers (routes)
 
