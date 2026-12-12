@@ -37,42 +37,111 @@ export function homeViewHtml(
       font-family: var(--vscode-font-family);
       color: var(--vscode-foreground);
       background: var(--vscode-sideBar-background);
-      padding: 0.75rem;
-      line-height: 1.5;
+      margin: 0;
+      padding: 0.35rem 0 0.5rem;
+      line-height: 1.35;
       box-sizing: border-box;
     }
     h1 {
-      font-size: 0.7rem;
+      font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--vscode-descriptionForeground);
-      margin: 0 0 0.75rem;
+      letter-spacing: 0.06em;
+      color: var(--vscode-sideBarSectionHeader-foreground, var(--vscode-descriptionForeground));
+      margin: 0;
+      padding: 0.35rem 0.85rem 0.2rem;
     }
-    button {
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 0 0.35rem;
+    }
+    button.action {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
       width: 100%;
-      padding: 0.5rem 0.75rem;
+      margin: 0;
+      padding: 0.4rem 0.5rem;
       font-family: inherit;
-      font-size: 0.85rem;
-      color: var(--vscode-button-foreground);
-      background: var(--vscode-button-background);
-      border: none;
-      border-radius: 2px;
+      color: var(--vscode-foreground);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
       cursor: pointer;
       text-align: left;
     }
-    button:hover {
-      background: var(--vscode-button-hoverBackground);
+    button.action:hover {
+      background: var(--vscode-list-hoverBackground);
     }
-    button:focus-visible {
+    button.action:active {
+      background: var(--vscode-list-activeSelectionBackground);
+      color: var(--vscode-list-activeSelectionForeground);
+    }
+    button.action:focus-visible {
       outline: 1px solid var(--vscode-focusBorder);
-      outline-offset: 2px;
+      outline-offset: -1px;
+    }
+    .icon {
+      flex: 0 0 22px;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      color: var(--vscode-icon-foreground, var(--vscode-foreground));
+      background: color-mix(in srgb, var(--vscode-foreground) 8%, transparent);
+    }
+    .icon svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+    .copy {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 1px;
+    }
+    .title {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+    .hint {
+      font-size: 11px;
+      line-height: 1.25;
+      color: var(--vscode-descriptionForeground);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    button.action:active .hint {
+      color: inherit;
+      opacity: 0.85;
     }
   </style>
 </head>
 <body>
   <h1>Rails Workbench</h1>
-  <button type="button" id="open-latest-migration">Open latest migration</button>
+  <div class="actions">
+    <button type="button" class="action" id="open-latest-migration">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none">
+          <path d="M3 2.5h7.2L13 5.3V13.5H3V2.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M10 2.6V5.4h2.8" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M8 12.2V7.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M6.1 9.1 8 7.2l1.9 1.9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="copy">
+        <span class="title">Open latest migration</span>
+        <span class="hint">Newest file in db/migrate</span>
+      </span>
+    </button>
+  </div>
   <script nonce="${nonce}">
     (function () {
       const vscode = acquireVsCodeApi();
