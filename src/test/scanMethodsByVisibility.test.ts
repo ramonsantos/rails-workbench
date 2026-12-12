@@ -191,6 +191,120 @@ end`;
 		assert.deepStrictEqual(names(source, 'public'), ['alpha']);
 	});
 
+	test('unless end does not close method early before following public and private', () => {
+		const source = `class Foo
+  def create
+    if ready?
+      return
+    end
+    unless complete?
+      return
+    end
+  rescue StandardError
+    nil
+  end
+  def excuse
+  end
+  private
+  def set_record
+    return if done?
+  end
+  def covered?
+    true
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'public'), ['create', 'excuse']);
+		assert.deepStrictEqual(names(source, 'private'), [
+			'set_record',
+			'covered?',
+		]);
+	});
+
+	test('postfix return unless does not change following def', () => {
+		const source = `class Foo
+  def first
+    return unless ready?
+  end
+  def second
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'public'), ['first', 'second']);
+	});
+
+	test('one-line def end keeps following public and private methods', () => {
+		const source = `class Foo
+  def show; end
+  def new; end
+  def create
+    save
+  end
+  private
+  def set_record
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'public'), [
+			'show',
+			'new',
+			'create',
+		]);
+		assert.deepStrictEqual(names(source, 'private'), ['set_record']);
+	});
+
+	test('one-line def end under protected section', () => {
+		const source = `class Foo
+  protected
+  def guarded; end
+  def also_guarded
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'protected'), [
+			'guarded',
+			'also_guarded',
+		]);
+	});
+
+	test('one-line def end under private section', () => {
+		const source = `class Foo
+  private
+  def hidden; end
+  def also_hidden
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'private'), [
+			'hidden',
+			'also_hidden',
+		]);
+	});
+
+	test('one-line def with args or body and self receiver', () => {
+		const source = `class Foo
+  def self.show; end
+  def show(id); @ready = true; end
+  def after
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'public'), [
+			'show',
+			'show',
+			'after',
+		]);
+	});
+
+	test('semicolon inside string braces brackets or parens does not close method early', () => {
+		const source = `class Foo
+  def first
+    msg = "a; b"
+    hash = { a: 1; b: 2 }
+    arr = [1; 2]
+    call(1; 2)
+    stray = )
+  end
+  def second
+  end
+end`;
+		assert.deepStrictEqual(names(source, 'public'), ['first', 'second']);
+	});
+
 });
 
 suite('parseOptionalMethodColor', () => {
