@@ -39,6 +39,9 @@ export class AssociationDefinitionProvider implements vscode.DefinitionProvider 
 		}
 
 		const targetPath = resolveModelFilePath(railsRoot, match.modelClass);
+		if (!targetPath) {
+			return undefined;
+		}
 		const targetUri = vscode.Uri.file(targetPath);
 		if (!(await pathExists(targetUri))) {
 			return undefined;

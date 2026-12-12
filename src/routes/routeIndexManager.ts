@@ -6,6 +6,8 @@ import { loadRoutesWithProgress } from './loadRoutes';
 import type { RouteIndex } from './routeTypes';
 
 const ROUTES_GLOB = '**/config/routes.rb';
+const ROUTES_EXCLUDE =
+	'**/{node_modules,vendor,tmp,log,storage,.git,.bundle}/**';
 const DEBOUNCE_MS = 1000;
 const FAILURE_BACKOFF_MS = 45_000;
 
@@ -62,7 +64,7 @@ export class RouteIndexManager implements vscode.Disposable {
 	private async discoverRailsRoots(): Promise<string[]> {
 		const files = await vscode.workspace.findFiles(
 			ROUTES_GLOB,
-			'**/node_modules/**',
+			ROUTES_EXCLUDE,
 		);
 		const roots = new Set<string>();
 		for (const uri of files) {
@@ -187,6 +189,10 @@ export class RouteIndexManager implements vscode.Disposable {
 		await Promise.all(roots.map((root) => this.refresh(root, true)));
 	}
 
+	/**
+	 * Returns the in-memory index only. Triggers a background refresh when
+	 * idle/failed (respecting backoff) so completion/definition stay non-blocking.
+	 */
 	async resolveForDocument(
 		document: vscode.TextDocument,
 	): Promise<{ railsRoot: string; index: RouteIndex } | null> {
@@ -205,11 +211,8 @@ export class RouteIndexManager implements vscode.Disposable {
 				state.status === 'idle' ||
 				now - state.lastAttemptAt >= FAILURE_BACKOFF_MS;
 			if (canRetry) {
-				await this.refresh(railsRoot, state.status === 'idle');
+				void this.refresh(railsRoot, state.status === 'idle');
 			}
-		} else if (state.status === 'loading') {
-			// Wait for in-flight load by polling generation briefly via refresh no-op path
-			await this.waitForLoad(railsRoot);
 		}
 
 		const current = this.roots.get(railsRoot);
@@ -217,17 +220,6 @@ export class RouteIndexManager implements vscode.Disposable {
 			railsRoot,
 			index: current?.index ?? new Map(),
 		};
-	}
-
-	private async waitForLoad(railsRoot: string): Promise<void> {
-		const started = Date.now();
-		while (Date.now() - started < FAILURE_BACKOFF_MS) {
-			const state = this.roots.get(railsRoot);
-			if (!state || state.status !== 'loading') {
-				return;
-			}
-			await new Promise((r) => setTimeout(r, 50));
-		}
 	}
 
 	dispose(): void {

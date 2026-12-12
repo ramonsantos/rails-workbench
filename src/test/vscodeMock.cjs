@@ -74,6 +74,7 @@ const vscode = {
 	FileType,
 	ProgressLocation: { Window: 1 },
 	workspace: {
+		isTrusted: true,
 		get workspaceFolders() {
 			return workspaceFolders;
 		},
@@ -199,6 +200,9 @@ const vscode = {
 	},
 	__setActiveTextEditor(editor) {
 		vscode.window.activeTextEditor = editor;
+	},
+	__setWorkspaceTrusted(trusted) {
+		vscode.workspace.isTrusted = trusted;
 	},
 };
 

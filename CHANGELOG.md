@@ -17,4 +17,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
-- (none)
+### Changed
+- Require trusted workspace for routes shell command; declare `untrustedWorkspaces.supported: false`.
+- Route completion/definition use cached index only (background reload); completion requires a typed prefix and caps results.
+- Confine partial and model go-to-definition paths within the Rails app tree.
+- Lower `engines.vscode` to `^1.85.0`; ship CHANGELOG in the VSIX; categorize as Programming Languages.
+- Prefer `crypto.randomBytes` for webview nonces; dispose Rails-root cache watchers with the extension.

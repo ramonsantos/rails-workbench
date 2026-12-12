@@ -36,11 +36,15 @@ async function resolvePartialTargetPaths(
 	partialName: string,
 ): Promise<string[]> {
 	const extensions = viewFileExtensions();
-	const { directory, basename } = resolvePartialLocation(
+	const location = resolvePartialLocation(
 		currentFilePath,
 		railsRoot,
 		partialName,
 	);
+	if (!location) {
+		return [];
+	}
+	const { directory, basename } = location;
 
 	const fromDir = collectPartialFilenames(
 		await listDirectoryFiles(directory),

@@ -18,6 +18,7 @@
     "rails",
     "ruby",
     "ruby-on-rails",
+    "vscode",
     "erb",
     "haml",
     "slim",
@@ -25,11 +26,18 @@
     "partials"
   ],
   "engines": {
-    "vscode": "^1.138.0"
+    "vscode": "^1.85.0"
   },
   "categories": [
+    "Programming Languages",
     "Other"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Rails Workbench runs a configurable shell command to load routes (default: bundle exec rails routes)."
+    }
+  },
   "activationEvents": [
     "onView:rails-workbench.home",
     "onLanguage:ruby",
@@ -141,7 +149,7 @@
     "@eslint/js": "^10.0.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "@types/vscode": "^1.138.0",
+    "@types/vscode": "^1.85.0",
     "@vscode/test-cli": "^0.0.15",
     "@vscode/test-electron": "^3.0.0",
     "@vscode/vsce": "^4.1.1",

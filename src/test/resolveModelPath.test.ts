@@ -27,4 +27,9 @@ suite('resolveModelPath', () => {
 			path.join(root, 'app', 'models', 'admin', 'user.rb'),
 		);
 	});
+
+	test('rejects class names that escape app/models', () => {
+		const root = '/projects/demo';
+		assert.strictEqual(resolveModelFilePath(root, '..::Secret'), null);
+	});
 });

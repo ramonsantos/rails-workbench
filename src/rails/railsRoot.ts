@@ -4,6 +4,7 @@ import { pathExists } from './pathExists';
 
 const rootCache = new Map<string, string | null>();
 let cacheInvalidationWired = false;
+const cacheDisposables: vscode.Disposable[] = [];
 
 export interface RailsRootWalkDeps {
 	dirname?: (value: string) => string;
@@ -45,13 +46,31 @@ function wireCacheInvalidation(): void {
 		return;
 	}
 	cacheInvalidationWired = true;
-	vscode.workspace.onDidChangeWorkspaceFolders(() => clearRailsRootCache());
+	cacheDisposables.push(
+		vscode.workspace.onDidChangeWorkspaceFolders(() => clearRailsRootCache()),
+	);
 	const watcher = vscode.workspace.createFileSystemWatcher(
 		'**/config/environment.rb',
 	);
 	watcher.onDidCreate(() => clearRailsRootCache());
 	watcher.onDidDelete(() => clearRailsRootCache());
 	watcher.onDidChange(() => clearRailsRootCache());
+	cacheDisposables.push(watcher);
+}
+
+/** Register cache watchers on the extension context so they dispose with deactivate. */
+export function registerRailsRootCache(context: vscode.ExtensionContext): void {
+	wireCacheInvalidation();
+	context.subscriptions.push({
+		dispose: () => {
+			for (const d of cacheDisposables) {
+				d.dispose();
+			}
+			cacheDisposables.length = 0;
+			cacheInvalidationWired = false;
+			clearRailsRootCache();
+		},
+	});
 }
 
 export async function findRailsRoot(startPath: string): Promise<string | null> {

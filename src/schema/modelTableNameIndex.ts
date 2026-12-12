@@ -41,6 +41,7 @@ export class ModelTableNameIndex implements vscode.Disposable {
 	private readonly watchKeys = new Set<string>();
 	private readonly rebuildGeneration = new Map<string, number>();
 	private readonly rebuildTimers = new Map<string, ReturnType<typeof setTimeout>>();
+	private readonly warnedCap = new Set<string>();
 	private readonly disposables: vscode.Disposable[] = [];
 
 	async modelPathForTable(
@@ -103,6 +104,13 @@ export class ModelTableNameIndex implements vscode.Disposable {
 			return;
 		}
 
+		if (uris.length >= MODEL_FILE_CAP && !this.warnedCap.has(railsRoot)) {
+			this.warnedCap.add(railsRoot);
+			void vscode.window.showWarningMessage(
+				`Rails Workbench: model index capped at ${MODEL_FILE_CAP} files under app/models; some table→model mappings may be missing.`,
+			);
+		}
+
 		const entries = await mapWithConcurrency(uris, READ_CONCURRENCY, async (uri) => {
 			try {
 				const bytes = await vscode.workspace.fs.readFile(uri);
@@ -146,5 +154,6 @@ export class ModelTableNameIndex implements vscode.Disposable {
 		this.byRoot.clear();
 		this.watchKeys.clear();
 		this.rebuildGeneration.clear();
+		this.warnedCap.clear();
 	}
 }

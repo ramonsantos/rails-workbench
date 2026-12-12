@@ -9,6 +9,10 @@ const ROUTE_CONTEXT =
 
 const HELPER_PREFIX = /(?:^|[\s(,{])([\w]*)$/;
 
+/** Avoid dumping thousands of helpers when the typed prefix is empty. */
+const MAX_COMPLETION_ITEMS = 50;
+const MIN_PREFIX_LENGTH = 1;
+
 function controllerMatchScore(relativePath: string, controller: string): number {
 	const normalized = relativePath
 		.replace(/^app\/(?:controllers|views)\//, '')
@@ -62,11 +66,15 @@ export class RouteCompletionProvider implements vscode.CompletionItemProvider {
 		}
 
 		const prefix = typedHelperPrefix(document, position);
+		if (prefix.length < MIN_PREFIX_LENGTH) {
+			return null;
+		}
+
 		const relativePath = vscode.workspace.asRelativePath(document.uri);
 
 		const itemsWithScore: Array<{ item: vscode.CompletionItem; score: number }> = [];
 		for (const [helper, route] of resolved.index.entries()) {
-			if (prefix && !helper.startsWith(prefix)) {
+			if (!helper.startsWith(prefix)) {
 				continue;
 			}
 			const item = new vscode.CompletionItem(
@@ -85,13 +93,19 @@ export class RouteCompletionProvider implements vscode.CompletionItemProvider {
 			return null;
 		}
 
-		const maxScore = Math.max(...itemsWithScore.map(({ score }) => score));
-		const best = itemsWithScore.find(({ score }) => score === maxScore);
-		if (best) {
-			best.item.preselect = true;
-		}
+		itemsWithScore.sort((a, b) => {
+			if (b.score !== a.score) {
+				return b.score - a.score;
+			}
+			const aLabel = String(a.item.label);
+			const bLabel = String(b.item.label);
+			return aLabel.localeCompare(bLabel);
+		});
 
-		return itemsWithScore.map(({ item }) => item);
+		const capped = itemsWithScore.slice(0, MAX_COMPLETION_ITEMS);
+		capped[0].item.preselect = true;
+
+		return capped.map(({ item }) => item);
 	}
 }
 

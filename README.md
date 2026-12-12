@@ -60,7 +60,7 @@ Routes are loaded by running a configurable shell command (default `bundle exec 
 - `rails-workbench.routes.command`: e.g. `docker compose exec -T web bin/rails routes`
 - `rails-workbench.routes.workingDirectory`: directory where that command should run (when not the Rails root).
 
-The routes command runs via the workspace shell (`shell: true`). Treat it as a trusted project setting (same trust model as VS Code tasks).
+The routes command runs via the workspace shell (`shell: true`). The extension requires a **trusted workspace** (Restricted Mode disables it) because workspace settings can override that command — same trust model as VS Code tasks.
 
 ### Method visibility (Ruby)
 
@@ -80,7 +80,10 @@ Leave a setting empty to keep the theme default. Set a hex color (e.g. `#3DDC97`
 
 ## Requirements
 
-A Rails project with `config/environment.rb` somewhere above the open file in the workspace tree. Routes features require the configured command to succeed (Ruby/Bundler or Docker, not a running web server).
+- VS Code / Cursor compatible with `engines.vscode` in `package.json` (currently `^1.85.0`).
+- A Rails project with `config/environment.rb` somewhere above the open file in the workspace tree.
+- A **trusted** workspace (routes loading runs a shell command).
+- Routes features require the configured command to succeed (Ruby/Bundler or Docker, not a running web server).
 
 ## Development
 

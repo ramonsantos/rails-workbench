@@ -194,6 +194,14 @@ export function runRoutesCommand(
 	signal?: AbortSignal,
 	deps?: RunRoutesCommandDeps,
 ): Promise<RoutesLoadResult> {
+	if (!vscode.workspace.isTrusted) {
+		return Promise.resolve({
+			index: new Map(),
+			stderr:
+				'Workspace is not trusted; routes command was not executed.',
+			ok: false,
+		});
+	}
 	return runRoutesCommandWithConfig(
 		readRoutesCommandConfig(railsRoot),
 		signal,

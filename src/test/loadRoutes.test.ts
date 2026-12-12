@@ -14,6 +14,7 @@ import {
 type VscodeTest = typeof vscode & {
 	__setConfig: (key: string, value: unknown) => void;
 	__clearConfig: () => void;
+	__setWorkspaceTrusted: (trusted: boolean) => void;
 };
 
 const vsc = vscode as VscodeTest;
@@ -331,6 +332,23 @@ suite('runRoutesCommand', () => {
 			spawnFn: fakeSpawnSuccess(),
 		});
 		assert.strictEqual(result.ok, true);
+	});
+
+	test('skips spawn when workspace is untrusted', async () => {
+		vsc.__setWorkspaceTrusted(false);
+		try {
+			let spawned = false;
+			const spawnFn: SpawnFn = (() => {
+				spawned = true;
+				return makeChild(() => undefined);
+			}) as SpawnFn;
+			const result = await runRoutesCommand('/app', undefined, { spawnFn });
+			assert.strictEqual(result.ok, false);
+			assert.strictEqual(spawned, false);
+			assert.match(result.stderr, /not trusted/i);
+		} finally {
+			vsc.__setWorkspaceTrusted(true);
+		}
 	});
 });
 

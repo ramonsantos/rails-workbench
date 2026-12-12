@@ -23,7 +23,6 @@ tsconfig.json
 vsc-extension-quickstart.md
 AGENTS.md
 CONTRIBUTING.md
-CHANGELOG.md
 *.vsix
 
 # Ship the esbuild bundle only (not per-file tsc output or tests)

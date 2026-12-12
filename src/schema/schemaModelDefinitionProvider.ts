@@ -88,6 +88,9 @@ export class SchemaModelDefinitionProvider implements vscode.DefinitionProvider 
 
 		for (const className of candidates) {
 			const modelPath = resolveModelFilePath(resolved.railsRoot, className);
+			if (!modelPath) {
+				continue;
+			}
 			const uri = vscode.Uri.file(modelPath);
 			if (await pathExists(uri)) {
 				const lineNumber = await readClassTargetLine(modelPath, className);

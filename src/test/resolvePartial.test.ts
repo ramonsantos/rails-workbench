@@ -29,35 +29,56 @@ suite('resolvePartial', () => {
 	});
 
 	test('absolute partial path under app/views', () => {
-		const { directory, basename } = resolvePartialLocation(
+		const location = resolvePartialLocation(
 			viewFile,
 			railsRoot,
 			'admin/areas/form',
 		);
+		assert.ok(location);
 		assert.strictEqual(
-			directory,
+			location.directory,
 			path.join(railsRoot, 'app', 'views', 'admin', 'areas'),
 		);
-		assert.strictEqual(basename, 'form');
+		assert.strictEqual(location.basename, 'form');
 	});
 
 	test('relative partial resolves beside current template', () => {
-		const { directory, basename } = resolvePartialLocation(
-			viewFile,
-			railsRoot,
-			'form',
-		);
-		assert.strictEqual(directory, path.dirname(viewFile));
-		assert.strictEqual(basename, 'form');
+		const location = resolvePartialLocation(viewFile, railsRoot, 'form');
+		assert.ok(location);
+		assert.strictEqual(location.directory, path.dirname(viewFile));
+		assert.strictEqual(location.basename, 'form');
 	});
 
 	test('does not duplicate underscore in basename segment', () => {
-		const { basename } = resolvePartialLocation(
+		const location = resolvePartialLocation(
 			viewFile,
 			railsRoot,
 			'shared/_menu',
 		);
-		assert.strictEqual(basename, 'menu');
+		assert.ok(location);
+		assert.strictEqual(location.basename, 'menu');
+	});
+
+	test('rejects path traversal outside app/views', () => {
+		assert.strictEqual(
+			resolvePartialLocation(viewFile, railsRoot, '../../etc/passwd'),
+			null,
+		);
+		assert.strictEqual(
+			resolvePartialLocation(viewFile, railsRoot, '../../../secret'),
+			null,
+		);
+	});
+
+	test('rejects relative resolve when current file is outside rails root', () => {
+		assert.strictEqual(
+			resolvePartialLocation(
+				path.join('/elsewhere', 'index.html.erb'),
+				railsRoot,
+				'form',
+			),
+			null,
+		);
 	});
 
 	test('matches locale and variant filenames', () => {

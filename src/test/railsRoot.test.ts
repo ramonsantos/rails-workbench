@@ -13,6 +13,7 @@ import {
 	findRailsRoot,
 	findRailsRootForWorkbench,
 	railsRootCandidates,
+	registerRailsRootCache,
 } from '../rails/railsRoot';
 
 function setStatExists(paths: Set<string>): () => void {
@@ -65,6 +66,21 @@ suite('findRailsRoot', () => {
 		const restore = setStatExists(new Set());
 		await findRailsRoot(path.join('/a', 'b', 'file.rb'));
 		await findRailsRoot(path.join('/c', 'd', 'other.rb'));
+		restore();
+	});
+
+	test('registerRailsRootCache disposes watchers', async () => {
+		const subscriptions: { dispose: () => void }[] = [];
+		registerRailsRootCache({
+			subscriptions,
+		} as vscode.ExtensionContext);
+		assert.ok(subscriptions.length >= 1);
+		for (const d of subscriptions) {
+			d.dispose();
+		}
+		clearRailsRootCache();
+		const restore = setStatExists(new Set());
+		await findRailsRoot(path.join('/re', 'wire', 'file.rb'));
 		restore();
 	});
 });

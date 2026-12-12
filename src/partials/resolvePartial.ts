@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { escapeRegex } from '../shared/escapeRegex';
+import { isPathInside } from '../shared/pathConfine';
 
 export interface PartialResolution {
 	directory: string;
@@ -13,22 +14,33 @@ export function normalizePartialBasename(segment: string): string {
 
 /**
  * Maps a Rails partial name to the directory and logical basename used in filenames (`_name.ext`).
+ * Returns null when the resolved directory would escape the Rails app / current template tree.
  */
 export function resolvePartialLocation(
 	currentFilePath: string,
 	railsRoot: string,
 	partialName: string,
-): PartialResolution {
+): PartialResolution | null {
 	const logicalName = normalizePartialBasename(partialName);
 	if (partialName.includes('/')) {
 		const dir = path.dirname(partialName);
+		const directory = path.resolve(railsRoot, 'app', 'views', dir);
+		const viewsRoot = path.resolve(railsRoot, 'app', 'views');
+		if (!isPathInside(viewsRoot, directory)) {
+			return null;
+		}
 		return {
-			directory: path.join(railsRoot, 'app', 'views', dir),
+			directory,
 			basename: logicalName,
 		};
 	}
+	const directory = path.resolve(path.dirname(currentFilePath));
+	const root = path.resolve(railsRoot);
+	if (!isPathInside(root, directory)) {
+		return null;
+	}
 	return {
-		directory: path.dirname(currentFilePath),
+		directory,
 		basename: logicalName,
 	};
 }
